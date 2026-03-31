@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  username  String   @unique
+  password  String
+  avatar    String?
+  bio       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  topFive   TopFive?
+  following Follow[] @relation("follower")
+  followers Follow[] @relation("following")
+  likes     Like[]
+}
+
+model TopFive {
+  id         String   @id @default(uuid())
+  userId     String   @unique
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  visibility String   @default("public") // public, private, friends
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  artists Artist[]
+  likes   Like[]
+}
+
+model Artist {
+  id        String  @id @default(uuid())
+  name      String
+  imageUrl  String?
+  note      String?
+  rank      Int     // 1-5
+  topFiveId String
+  topFive   TopFive @relation(fields: [topFiveId], references: [id], onDelete: Cascade)
+
+  @@unique([topFiveId, rank])
+}
+
+model Follow {
+  id          String   @id @default(uuid())
+  followerId  String
+  followingId String
+  follower    User     @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User     @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+
+  @@unique([followerId, followingId])
+}
+
+model Like {
+  id        String   @id @default(uuid())
+  userId    String
+  topFiveId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topFive   TopFive  @relation(fields: [topFiveId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, topFiveId])
+}
